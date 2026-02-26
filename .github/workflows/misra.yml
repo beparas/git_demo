@@ -1,0 +1,56 @@
+name: MISRA C Checking
+
+on:
+  push:
+    branches: [ "**" ]
+  pull_request:
+    branches: [ "**" ]
+
+jobs:
+  misra_check:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install Cppcheck
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y cppcheck
+
+    - name: Run MISRA C check (src only, exclude third-party)
+      run: |
+        set -euxo pipefail
+        echo "Cppcheck version:"
+        cppcheck --version
+
+        echo "List addons directory (for misra.py visibility):"
+        ls -al /usr/share/cppcheck/addons || true
+
+        # Run Cppcheck + MISRA addon
+        # NOTE: If you don't have rule texts, make sure misra.json has no --rule-texts arg.
+
+        cppcheck \
+          --std=c99 \
+          --enable=warning,style,performance,portability \
+          --inline-suppr \
+          --inconclusive \
+          --addon=.ci/misra/misra.json \
+          --suppressions-list=.ci/misra/suppressions.txt \
+          --suppress=*:*third-party* \
+          --error-exitcode=2 \
+          --force \
+          src/ 2> cppcheck.txt
+
+        # Optional: print a short tail of the log to the job output
+        echo "------ Cppcheck tail ------"
+        tail -n 200 cppcheck.txt || true
+
+    - name: Upload analysis results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: cppcheck-results
+        path: |
+          cppcheck.txt
