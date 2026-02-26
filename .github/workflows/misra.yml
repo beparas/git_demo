@@ -21,6 +21,16 @@ jobs:
 
     - name: Run MISRA C check (src only, exclude third-party)
       run: |
+        set -euxo pipefail
+        echo "Cppcheck version:"
+        cppcheck --version
+
+        echo "List addons directory (for misra.py visibility):"
+        ls -al /usr/share/cppcheck/addons || true
+
+        # Run Cppcheck + MISRA addon
+        # NOTE: If you don't have rule texts, make sure misra.json has no --rule-texts arg.
+
         cppcheck \
           --std=c99 \
           --enable=warning,style,performance,portability \
@@ -31,7 +41,11 @@ jobs:
           --suppress=*:*third-party* \
           --error-exitcode=2 \
           --force \
-          src/
+          src/ 2> cppcheck.txt
+
+        # Optional: print a short tail of the log to the job output
+        echo "------ Cppcheck tail ------"
+        tail -n 200 cppcheck.txt || true
 
     - name: Upload analysis results
       if: always()
@@ -39,5 +53,4 @@ jobs:
       with:
         name: cppcheck-results
         path: |
-          *.xml
-          *.txt
+          cppcheck.txt

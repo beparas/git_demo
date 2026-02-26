@@ -1,3 +1,4 @@
 {
-  "script": "misra.py",
+  "script": "/usr/share/cppcheck/addons/misra.py",
+  "args": []
 }
